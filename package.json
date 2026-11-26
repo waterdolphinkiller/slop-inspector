@@ -1,0 +1,43 @@
+{
+  "name": "slop-inspector",
+  "version": "5.2.0",
+  "description": "Zero-LLM forensic auditor for AI slop, invisible Unicode watermarks (U+202F), ChatGPT UTM leaks, fake E-E-A-T author schema, C2PA metadata, and Google Scaled Content Abuse.",
+  "type": "module",
+  "main": "./src/core.js",
+  "exports": {
+    ".": "./src/core.js"
+  },
+  "bin": {
+    "slop-inspector": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "worker/",
+    "docs/",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run-tests.js",
+    "bench": "node scripts/benchmark.js",
+    "lint:web": "node --check src/core.js && node --check bin/cli.js && node --check worker/index.js"
+  },
+  "keywords": [
+    "seo",
+    "ai-slop",
+    "forensics",
+    "unicode-watermark",
+    "c2pa",
+    "schema-org",
+    "eeat",
+    "google-safe",
+    "zero-llm",
+    "cli"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

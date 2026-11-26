@@ -1,0 +1,19 @@
+# Copy this file to .github/workflows/slop-gate.yml in your own content/docs repo
+name: Content Slop Gate
+
+on:
+  pull_request:
+    paths:
+      - 'content/**/*.md'
+      - 'blog/**/*.html'
+
+jobs:
+  slop-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: <your-github-username>/slop-inspector@v1
+        with:
+          files: 'examples/human-engineering.html examples/editorial-essay.md'
+          min-score: '75'
+          persona: 'safe'

@@ -1,0 +1,47 @@
+name: 'Slop-Inspector CI Slop Gate'
+description: 'Zero-LLM forensic SEO & AI-slop gate that blocks invisible Unicode watermarks, ChatGPT UTM leaks, ghost authors, and schema lies in PRs.'
+author: 'Slop-Inspector Contributors'
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  files:
+    description: 'Space-separated list of HTML/Markdown files to inspect (or a directory when mode=site)'
+    required: true
+  mode:
+    description: 'single or site (Site-Wide Google SAFE audit)'
+    required: false
+    default: 'single'
+  min-score:
+    description: 'Minimum health score (0-100) required to pass CI'
+    required: false
+    default: '75'
+  persona:
+    description: 'Roast persona: gordon | safe | intern'
+    required: false
+    default: 'safe'
+  lang:
+    description: 'Output language: en | zh'
+    required: false
+    default: 'en'
+  verify-online:
+    description: 'Enable Layer-3 HTTP verification for external citations (true/false)'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run Slop-Inspector
+      shell: bash
+      run: |
+        EXTRA_FLAGS=""
+        if [ "${{ inputs.verify-online }}" = "true" ]; then
+          EXTRA_FLAGS="--verify-online"
+        fi
+        if [ "${{ inputs.mode }}" = "site" ]; then
+          node "${{ github.action_path }}/bin/cli.js" --site "${{ inputs.files }}" --lang "${{ inputs.lang }}" --fail-below "${{ inputs.min-score }}"
+        else
+          node "${{ github.action_path }}/bin/cli.js" ${{ inputs.files }} --persona "${{ inputs.persona }}" --lang "${{ inputs.lang }}" --fail-below "${{ inputs.min-score }}" $EXTRA_FLAGS
+        fi
