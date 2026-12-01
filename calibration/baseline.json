@@ -1,0 +1,10 @@
+{
+  "note": "Limits for `npm run calibrate:check` (part of npm test). Tighten them when a change improves the numbers; never loosen them to make a change pass.",
+  "max": {
+    "humanFalsePositiveRate": 0
+  },
+  "min": {
+    "humanMinScore": 75,
+    "aiDetectionRate": 100
+  }
+}
