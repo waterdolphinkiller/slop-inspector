@@ -1,6 +1,6 @@
 # 🚨 Slop-Inspector
 
-**Health Inspector for the Agentic Web** — a **zero-LLM, zero-dependency** deterministic forensic auditor for AI slop, invisible Unicode watermarks (`U+202F`, `U+200B`, Plane 14 tags), ChatGPT/Perplexity UTM leaks, ghost E-E-A-T author schema, C2PA/ComfyUI image metadata, and Google Scaled Content Abuse (SAFE).
+**Health Inspector for the Agentic Web** — a **zero-LLM, zero-dependency** deterministic forensic auditor for AI slop, invisible Unicode and stego characters (`U+200B`, Plane 14 tags, stray `U+202F`), ChatGPT/Perplexity UTM leaks, ghost E-E-A-T author schema, C2PA/ComfyUI image metadata, and Google Scaled Content Abuse (SAFE).
 
 > **0% probabilistic AI guessing. 100% deterministic byte-level, DOM, and structural evidence.**
 
@@ -16,7 +16,7 @@ Probabilistic AI text detectors guess percentages and routinely false-flag human
 
 1. **Information Gain & Dehydration (25 pts)** — Genre-calibrated (`technical`, `essay`, `listicle`, `api`) water-weight ratio, 3-gram cross-paragraph redundancy, hollow advisory runs, and boilerplate chrome stripping (`<nav>`, `<aside>`, `<footer>`, cookie banners).
 2. **Ghost Authorship E-E-A-T Audit (20 pts)** — Flags synthetic personas, generic team bylines, AI-avatar paths, missing `Person` JSON-LD `sameAs` links, and inhuman publishing velocity.
-3. **Invisible Fingerprints & C2PA (20 pts)** — Catches invisible copy-paste Unicode (`U+202F`, `U+200B`, `U+200C`, Plane 14 tags), homoglyph spoofing, CSS/SVG/`<template>` cloaking, `?utm_source=chatgpt.com` / `perplexity` / `claude.ai` referral tails, LLM meta-leaks, and C2PA / SynthID / ComfyUI / Flux image metadata.
+3. **Invisible Fingerprints & C2PA (20 pts)** — Catches invisible copy-paste Unicode (`U+200B`, `U+200C`, Plane 14 tags; a stray `U+202F` is only a low-weight warning, and normal number/time typography such as `7:30 AM` or `10 000` is ignored), homoglyph spoofing, CSS/SVG/`<template>` cloaking, `?utm_source=chatgpt.com` / `perplexity` / `claude.ai` referral tails, LLM meta-leaks, and C2PA / SynthID / ComfyUI / Flux image metadata.
 4. **Metadata & Schema Polygraph (15 pts)** — Detects listicle count lies (*"10 Best Tools"* with only 6 items), `dateModified` freshness spoofing, malformed JSON-LD, and `aggregateRating` / `offers.price` contradictions.
 5. **Air Citations & Link Health (10 pts)** — Catches unsourced empirical statistics ("naked stats"), bare-homepage fake citations, high affiliate redirect density, and placeholder/dead links.
 6. **AI Clichés & Cadence (10 pts)** — Bilingual EN/ZH cliché detection (with Traditional→Simplified normalization), emoji-bullet spam, and flat advisory prose cadence.

@@ -10,7 +10,7 @@
  */
 
 const INVISIBLE_CHARS = [
-  { code: 0x202f, hex: 'U+202F', name: 'Narrow No-Break Space', risk: 'high', note: 'ChatGPT/macOS copy-paste artifact (French typography exempt)' },
+  { code: 0x202f, hex: 'U+202F', name: 'Narrow No-Break Space', risk: 'medium', note: 'Unusual outside French typography and number/time formatting; seen in text pasted from macOS apps and some chatbots. Not a confirmed AI watermark.' },
   { code: 0x200b, hex: 'U+200B', name: 'Zero-Width Space', risk: 'high', note: 'Invisible watermark / copy-paste residue' },
   { code: 0x200c, hex: 'U+200C', name: 'Zero-Width Non-Joiner', risk: 'high', note: 'Invisible text watermark marker (RTL/Indic exempt)' },
   { code: 0x200d, hex: 'U+200D', name: 'Zero-Width Joiner', risk: 'medium', note: 'Stray joiner outside valid emoji ZWJ sequences' },
@@ -1417,10 +1417,16 @@ function isExemptInvisibleAt(chars, idx, cp, isFrench, isCjkPrimary, isRtl) {
   if (cp === 0xfeff && idx === 0) return true;
   if (cp === 0x3000 && isCjkPrimary) return true;
   if ((cp === 0x200e || cp === 0x200f || cp === 0x200c) && isRtl) return true;
-  if (cp === 0x202f && isFrench) {
+  if (cp === 0x202f) {
     const nextChar = chars[idx + 1] || '';
     const prevChar = chars[idx - 1] || '';
-    if (/[;:!?»]/.test(nextChar) || prevChar === '«') return true;
+    if (isFrench && (/[;:!?»]/.test(nextChar) || prevChar === '«')) return true;
+    // Standard number/time typography in any language (CLDR / macOS formatting):
+    // "7:30 AM", "10 000", "50 %", "12 €".
+    if (/\d/.test(prevChar)) {
+      const nextTwo = nextChar + (chars[idx + 2] || '');
+      if (/^\d/.test(nextChar) || /^[AaPp]\.?[Mm]/.test(nextTwo) || /^[%‰€£¥$₹]/.test(nextChar)) return true;
+    }
   }
   if (cp === 0x200d) {
     const prevCp = idx > 0 ? chars[idx - 1].codePointAt(0) : 0;
@@ -1470,6 +1476,7 @@ function analyzeFingerprints(doc) {
   const chars = Array.from(codeSafeRaw);
   const hitMap = new Map();
   let totalInvisible = 0;
+  let narrowNbsp = 0;
   let cleanedChars = '';
 
   for (let i = 0; i < chars.length; i++) {
@@ -1483,6 +1490,8 @@ function analyzeFingerprints(doc) {
 
     if (spec && !isExemptInvisibleAt(chars, i, cp, isFrench, isCjkPrimary, isRtl)) {
       totalInvisible++;
+      // U+202F alone is weak evidence (macOS apps and some chatbots emit it), so it is judged separately.
+      if (cp === 0x202f) narrowNbsp++;
       hitMap.set(spec.hex, { spec, count: (hitMap.get(spec.hex)?.count || 0) + 1 });
       if ([0x202f, 0x2002, 0x2003, 0x2009, 0x200a, 0x205f, 0x3000].includes(cp)) cleanedChars += ' ';
     } else {
@@ -1491,13 +1500,20 @@ function analyzeFingerprints(doc) {
   }
   const unicodeHits = Array.from(hitMap.values()).map(v => ({ ...v.spec, count: v.count }));
 
-  if (totalInvisible > 0) {
+  if (totalInvisible - narrowNbsp > 0) {
     score -= Math.min(10, 4 + Math.ceil(totalInvisible / 2));
     const summary = unicodeHits.map(h => `${h.count}x ${h.hex}`).join(', ');
     findings.push({
       tier: 'hard', confidence: 'high', severity: 'fail', code: 'INVISIBLE_UNICODE',
       messageEn: `Hard forensic hit: ${totalInvisible} invisible/stego Unicode char(s) (${summary}).`,
       messageZh: `硬取证命中：抓获 ${totalInvisible} 个隐形/隐写 Unicode 字符（${summary}）。`
+    });
+  } else if (narrowNbsp > 0) {
+    score -= 2;
+    findings.push({
+      tier: 'heuristic', confidence: 'low', severity: 'warn', code: 'NARROW_NBSP',
+      messageEn: `${narrowNbsp} narrow no-break space(s) (U+202F) outside normal number/time typography. Common in text pasted from macOS apps and some chatbots; not proof of AI authorship.`,
+      messageZh: `发现 ${narrowNbsp} 个出现在数字/时间排版之外的窄不换行空格（U+202F）。常见于从 macOS 应用或部分聊天机器人复制的文本，不能作为 AI 写作的证据。`
     });
   }
 
