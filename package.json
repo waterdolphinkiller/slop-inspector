@@ -1,7 +1,7 @@
 {
   "name": "slop-inspector",
   "version": "5.2.0",
-  "description": "Zero-LLM forensic auditor for AI slop, invisible Unicode watermarks (U+202F), ChatGPT UTM leaks, fake E-E-A-T author schema, C2PA metadata, and Google Scaled Content Abuse.",
+  "description": "Zero-LLM forensic auditor for AI slop, invisible Unicode (zero-width characters, stray U+202F), ChatGPT UTM leaks, fake E-E-A-T author schema, C2PA metadata, and Google Scaled Content Abuse.",
   "type": "module",
   "main": "./src/core.js",
   "exports": {

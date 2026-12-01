@@ -1,5 +1,5 @@
 name: 'Slop-Inspector CI Slop Gate'
-description: 'Zero-LLM forensic SEO & AI-slop gate that blocks invisible Unicode watermarks, ChatGPT UTM leaks, ghost authors, and schema lies in PRs.'
+description: 'Zero-LLM forensic SEO & AI-slop gate that blocks invisible Unicode characters, ChatGPT UTM leaks, ghost authors, and schema lies in PRs.'
 author: 'Slop-Inspector Contributors'
 branding:
   icon: 'shield'
