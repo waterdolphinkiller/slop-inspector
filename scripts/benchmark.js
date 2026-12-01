@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { inspect } from '../src/core.js';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cases = [
   { file: 'human-engineering.html', label: 'Human Engineering Post (SQLite vs Postgres)', lang: 'en' },
   { file: 'editorial-essay.md', label: 'Non-Tech Editorial Essay (0 Numbers / 0 Code)', lang: 'en' },

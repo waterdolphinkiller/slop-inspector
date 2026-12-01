@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import {
   inspect,
@@ -11,7 +12,7 @@ import {
   generateBadgeSvg
 } from '../src/core.js';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readEx = name => fs.readFileSync(path.join(root, 'examples', name), 'utf8');
 
 // 1. Core single-page grading & 0 false positives on human writing

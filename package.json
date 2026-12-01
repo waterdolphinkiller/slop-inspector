@@ -20,7 +20,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node test/run-tests.js",
+    "test": "node test/run-tests.js && node test/nnbsp.test.js",
     "bench": "node scripts/benchmark.js",
     "lint:web": "node --check src/core.js && node --check bin/cli.js && node --check worker/index.js"
   },
