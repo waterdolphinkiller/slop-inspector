@@ -28,7 +28,7 @@ OPTIONS:
   --profile <type>      Genre calibration: auto | technical | essay | listicle | api
   --verify-online       Enable opt-in Layer-3 HTTP check for external citations & author sameAs
   --fail-below <score>  Exit with code 1 if score < threshold (CI/CD Slop Gate)
-  --clean-out <path>    Write watermark- & AI-UTM-stripped source to <path>
+  --clean-out <path>    Write invisible-Unicode- & AI-UTM-stripped source to <path>
   --fix-schema <path>   Write compliant Person JSON-LD & AI disclosure patch to <path>
   --checklist <path>    Write 3-minute naked-stats & dead-link Markdown checklist to <path>
   --receipt <path>      Export Thermal Citation Receipt SVG to <path>
