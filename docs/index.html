@@ -1627,6 +1627,15 @@ const ZH_CLICHES = [
   { phrase: '某种程度上', rewrite: '说明具体比例或适用条件。' }
 ];
 
+// Discourse connectives that people use in ordinary formal writing (school essays, notices, reports).
+// They count as light filler: one or two are normal human prose, a pile of them is not.
+const LIGHT_CONNECTIVES = new Set([
+  'it is worth noting that', 'it is important to note', 'at the end of the day',
+  '总而言之', '综上所述', '值得注意的是', '归根结底', '换言之', '简而言之', '由此可见', '总体而言', '不难发现'
+]);
+const LIGHT_CONNECTIVE_WEIGHT = 0.3;
+const LIGHT_OPENER_RE = /^(?:总而言之|综上所述|归根结底|随着|in summary|to sum up|ultimately,)/i;
+
 const EN_BOILERPLATE_OPENERS = [
   /^(in today's|in the ever-evolving|in this comprehensive guide|in this article, we will|when it comes to|as we navigate|it goes without saying|to sum up|in summary|final thoughts|ultimately,)/i
 ];
@@ -2229,10 +2238,11 @@ function parseDocument(rawInput = '', options = {}) {
       }
     }
 
+    // Drop heading lines, not whole blocks: "## Method" directly followed by text is common Markdown.
     const blocks = noCode
       .split(/\r?\n\s*\r?\n/)
-      .map(b => b.trim())
-      .filter(b => b.length >= 12 && !/^#{1,6}\s/.test(b) && !/^\|.+\|$/.test(b) && !/^\[\^?\w+\]:/.test(b));
+      .map(b => b.split(/\r?\n/).filter(l => !/^#{1,6}\s/.test(l)).join('\n').trim())
+      .filter(b => b.length >= 12 && !/^\|.+\|$/.test(b) && !/^\[\^?\w+\]:/.test(b));
 
     paragraphs = blocks.map(b => {
       const isBlockquote = /^>\s?/m.test(b);
@@ -2490,14 +2500,18 @@ function analyzeDehydration(doc) {
     totalWeight += tokens;
 
     let fillerHits = 0;
+    let lightHits = 0;
     const lower = normText.toLowerCase();
     for (const c of EN_CLICHES) {
       if (c.regex) { const m = normText.match(c.regex); if (m) fillerHits += m.length; }
-      else if (lower.includes(c.phrase)) fillerHits += 1;
+      else if (lower.includes(c.phrase)) { if (LIGHT_CONNECTIVES.has(c.phrase)) lightHits += 1; else fillerHits += 1; }
     }
-    for (const c of ZH_CLICHES) if (normText.includes(c.phrase)) fillerHits += 1;
-    for (const re of EN_BOILERPLATE_OPENERS) if (re.test(normText)) fillerHits += 1.5;
-    for (const re of ZH_BOILERPLATE_OPENERS) if (re.test(normText)) fillerHits += 1.5;
+    for (const c of ZH_CLICHES) if (normText.includes(c.phrase)) { if (LIGHT_CONNECTIVES.has(c.phrase)) lightHits += 1; else fillerHits += 1; }
+    const lightOpener = LIGHT_OPENER_RE.test(normText);
+    if (lightOpener && lightHits === 0) lightHits += 1;
+    for (const re of EN_BOILERPLATE_OPENERS) if (!lightOpener && re.test(normText)) fillerHits += 1.5;
+    for (const re of ZH_BOILERPLATE_OPENERS) if (!lightOpener && re.test(normText)) fillerHits += 1.5;
+    fillerHits += lightHits * LIGHT_CONNECTIVE_WEIGHT;
     totalClicheHits += fillerHits;
 
     const advisoryHits = (normText.match(ADVISORY_VOICE_RE) || []).length;
@@ -3390,6 +3404,10 @@ function analyzeCliches(doc) {
 
   const totalCliches = matchedCliches.reduce((s, c) => s + c.count, 0);
   const clichesPer1k = Math.round((totalCliches / Math.max(0.2, doc.wordCount / 1000)) * 10) / 10;
+  // One or two ordinary connectives ("综上所述", "it is worth noting that") are normal formal writing.
+  const lightConnectiveHits = matchedCliches.filter(c => LIGHT_CONNECTIVES.has(c.phrase)).reduce((s, c) => s + c.count, 0);
+  const penalizedCliches = totalCliches - (lightConnectiveHits < 3 ? lightConnectiveHits : 0);
+  const penalizedPer1k = Math.round((penalizedCliches / Math.max(0.2, doc.wordCount / 1000)) * 10) / 10;
 
   const emojiBulletCount = doc.isChangelog ? 0 : (doc.bulletLines || []).filter(l => /^[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(l)).length;
   if (emojiBulletCount >= 4) {
@@ -3429,13 +3447,13 @@ function analyzeCliches(doc) {
   const abstractHits = (normBody.match(ABSTRACT_NOM_RE) || []).length;
   const hasFirstPerson = FIRST_PERSON_RE.test(normBody);
 
-  if (totalCliches > 0) {
-    const penalty = Math.min(7, Math.max(1, Math.round(clichesPer1k * 0.45)));
+  if (penalizedCliches > 0) {
+    const penalty = Math.min(7, Math.max(1, Math.round(penalizedPer1k * 0.45)));
     score -= penalty;
     findings.push({
-      tier: 'heuristic', confidence: clichesPer1k >= 10 ? 'high' : 'medium', severity: clichesPer1k >= 10 ? 'fail' : 'warn', code: 'AI_CLICHES',
-      messageEn: `Detected ${totalCliches} AI cliché hit(s) (${clichesPer1k}/1k tokens) across ${matchedCliches.length} patterns.`,
-      messageZh: `检测到 ${totalCliches} 次高频 AI 八股文套话（每千字 ${clichesPer1k} 次，命中 ${matchedCliches.length} 种句式）。`
+      tier: 'heuristic', confidence: penalizedPer1k >= 10 ? 'high' : 'medium', severity: penalizedPer1k >= 10 ? 'fail' : 'warn', code: 'AI_CLICHES',
+      messageEn: `Detected ${penalizedCliches} AI cliché hit(s) (${penalizedPer1k}/1k tokens) across ${matchedCliches.length} patterns.`,
+      messageZh: `检测到 ${penalizedCliches} 次高频 AI 八股文套话（每千字 ${penalizedPer1k} 次，命中 ${matchedCliches.length} 种句式）。`
     });
   }
   if (emDashPer1k >= 18 && (totalCliches >= 3 || burstinessCV < 0.30)) {
@@ -3468,7 +3486,7 @@ function analyzeCliches(doc) {
   return {
     id: 'cliches', labelEn: 'AI Clichés & Cadence', labelZh: 'AI 八股文句式',
     weight: maxPoints, score, status: score >= 8 ? 'pass' : score >= 5 ? 'warn' : 'fail',
-    metrics: { totalCliches, clichesPer1k, emojiBulletCount, transitionCount, emDashes, emDashPer1k, burstinessCV },
+    metrics: { totalCliches, clichesPer1k, lightConnectiveHits, emojiBulletCount, transitionCount, emDashes, emDashPer1k, burstinessCV },
     matchedCliches, findings
   };
 }
@@ -4513,11 +4531,19 @@ function finalizeReport(doc, dimensions, persona, lang, onlineVerification = nul
     dimensions.cliches.score;
 
   let score = rawScore;
+  let tooShortToJudge = false;
   if (doc.wordCount === 0) {
     score = 0;
   } else if (doc.wordCount < 35 && doc.profile !== 'api' && !doc.isChangelog) {
-    const lengthFactor = Math.max(0.08, Math.min(1, doc.wordCount / 35));
-    score = Math.round(rawScore * lengthFactor);
+    const hasHardEvidence = Object.values(dimensions).some(d => (d.findings || []).some(f => f.tier === 'hard'));
+    if (hasHardEvidence) {
+      const lengthFactor = Math.max(0.08, Math.min(1, doc.wordCount / 35));
+      score = Math.round(rawScore * lengthFactor);
+    } else {
+      // Too little text to judge. A short human note must not be graded as slop, and cannot earn the A badge either.
+      score = Math.min(rawScore, 84);
+      tooShortToJudge = true;
+    }
   }
 
   const gradeInfo = getGradeInfo(score);
@@ -4530,13 +4556,21 @@ function finalizeReport(doc, dimensions, persona, lang, onlineVerification = nul
     ...dimensions.cliches.findings
   ];
 
+  if (tooShortToJudge) {
+    allFindings.push({
+      tier: 'heuristic', confidence: 'low', severity: 'warn', code: 'TOO_SHORT_TO_JUDGE',
+      messageEn: `Only ${doc.wordCount} words: too little text to judge. The score is capped at B instead of being scaled down.`,
+      messageZh: `正文仅 ${doc.wordCount} 字，文本太短无法判断；分数最高为 B，不再按长度打折。`
+    });
+  }
   const hardFindings = allFindings.filter(f => f.tier === 'hard');
   const heuristicFindings = allFindings.filter(f => f.tier !== 'hard');
 
   const report = {
-    version: '5.1.0',
+    version: '5.3.0',
     inspectedAt: new Date().toISOString(),
     score,
+    confidence: tooShortToJudge ? 'low' : 'normal',
     grade: gradeInfo.grade,
     gradeInfo,
     meta: {

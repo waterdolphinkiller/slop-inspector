@@ -1,6 +1,6 @@
 {
   "name": "slop-inspector",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Zero-LLM forensic auditor for AI slop, invisible Unicode (zero-width characters, stray U+202F), ChatGPT UTM leaks, fake E-E-A-T author schema, C2PA metadata, and Google Scaled Content Abuse.",
   "type": "module",
   "main": "./src/core.js",
@@ -20,7 +20,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node test/run-tests.js && node test/nnbsp.test.js",
+    "test": "node test/run-tests.js && node test/nnbsp.test.js && node test/calibration.test.js && npm run -s calibrate:check",
+    "calibrate": "node scripts/calibrate.js --markdown calibration/RESULTS.md",
+    "calibrate:check": "node scripts/calibrate.js --check calibration/baseline.json --quiet",
     "bench": "node scripts/benchmark.js",
     "lint:web": "node --check src/core.js && node --check bin/cli.js && node --check worker/index.js"
   },

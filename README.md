@@ -45,6 +45,24 @@ npm run bench
 
 ---
 
+## Calibration on Human Writing (`npm run calibrate`)
+
+A slop detector is only useful if it leaves human writing alone. `calibration/` holds 18 human-genre texts and 10 AI-style texts in English and Chinese: shop notices, recipes, news, docs, reviews, forum answers, changelogs, school notices and more. Every run reports the false-positive rate on the human set, which findings fire on human writing, and how many AI-style texts are caught. `npm test` fails if any of these gets worse.
+
+| | Before v5.3 | v5.3 |
+|---|---|---|
+| Human texts graded C/D/F | 22.2% (4 of 18) | 0% |
+| Lowest human score | 0 (changelog read as empty) | 77 |
+| AI-style texts caught (C or worse) | 100% | 100% |
+
+What changed in v5.3:
+
+- **Short pages are "too short to judge", not slop.** Pages under 35 words used to have their whole score multiplied down by length, so a 15-word shop notice scored 33/D. Without hard evidence they are now capped at B and marked `confidence: "low"` with a `TOO_SHORT_TO_JUDGE` finding. With hard evidence, such as an AI referral link or invisible characters, the old scaling still applies.
+- **Ordinary connectives are light filler.** One or two of 综上所述, 值得注意的是, 总而言之, "it is worth noting that" and similar are normal formal writing, not AI clichés. They now cost a fraction of a cliché, and only count toward `AI_CLICHES` once there are three or more. A short opener like 随着 no longer counts as boilerplate.
+- **Markdown headings no longer swallow text.** A block that started with a heading (for example `## 2.4.1` directly followed by a list) was dropped whole, so list-only changelogs counted as 0 words and scored 0/F.
+
+The texts were written for the project to imitate each genre, so treat the numbers as a regression baseline. Real human pages are welcome: see [calibration/README.md](calibration/README.md).
+
 ## Quick Start
 
 ### 1. Interactive Web Console (GitHub Pages Ready)
@@ -114,8 +132,10 @@ slop-inspector/
 ├── docs/index.html             # Self-contained GitHub Pages web console
 ├── worker/                     # Cloudflare Worker (CORS proxy + live badge SVG)
 ├── examples/                   # Benchmark samples (Human Tech, Essay, EN/ZH Slop)
-├── test/run-tests.js           # Automated test suite (`npm test`)
+├── test/                       # Automated test suites (`npm test`)
+├── calibration/                # Human vs AI-style corpus, baseline and RESULTS.md (`npm run calibrate`)
 ├── scripts/benchmark.js        # Reproducible benchmark (`npm run bench`)
+├── scripts/calibrate.js        # False-positive calibration run
 └── .github/workflows/          # CI tests, GitHub Pages deploy, and Slop Gate example
 ```
 
